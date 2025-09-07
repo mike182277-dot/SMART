@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест логики AI</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 8px; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>Тест логики кнопки "Магия AI"</h1>
+    
+    <div class="test-section">
+        <h3>Тест 1: Проверка валидации полей</h3>
+        <input type="text" id="test-employee" placeholder="Имя сотрудника">
+        <textarea id="test-task" placeholder="Описание задачи"></textarea>
+        <button onclick="testValidation()">Тест валидации</button>
+        <div id="validation-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>Тест 2: Проверка API ключа</h3>
+        <button onclick="testApiKey()">Тест API ключа</button>
+        <div id="api-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>Тест 3: Симуляция успешного ответа</h3>
+        <button onclick="simulateSuccess()">Симулировать успех</button>
+        <div id="success-result"></div>
+    </div>
+
+    <script>
+        // Копируем функции из основного приложения для тестирования
+        function getApiKey() {
+            return localStorage.getItem('gemini_api_key') || '';
+        }
+
+        function checkApiKey() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                return false;
+            }
+            return true;
+        }
+
+        function testValidation() {
+            const employee = document.getElementById('test-employee').value.trim();
+            const task = document.getElementById('test-task').value.trim();
+            const result = document.getElementById('validation-result');
+            
+            if (!task || !employee) {
+                result.innerHTML = '<span class="error">❌ Валидация не пройдена: поля пустые</span>';
+                return false;
+            } else {
+                result.innerHTML = '<span class="success">✅ Валидация пройдена успешно</span>';
+                return true;
+            }
+        }
+
+        function testApiKey() {
+            const result = document.getElementById('api-result');
+            const hasKey = checkApiKey();
+            
+            if (hasKey) {
+                result.innerHTML = '<span class="success">✅ API ключ найден</span>';
+            } else {
+                result.innerHTML = '<span class="error">❌ API ключ не найден</span>';
+            }
+        }
+
+        function simulateSuccess() {
+            const result = document.getElementById('success-result');
+            
+            // Симулируем успешный ответ от AI
+            const mockResponse = {
+                specific: "Подготовить отчет по продажам за Q3",
+                measurable: "Документ с 5 графиками и выводами",
+                achievable: "Доступ к CRM системе",
+                relevant: "Подготовка к совещанию с руководством",
+                timeBound: "До конца недели"
+            };
+            
+            result.innerHTML = `
+                <span class="success">✅ Симуляция успешна:</span><br>
+                <div style="margin-left: 20px; margin-top: 10px;">
+                    <strong>S:</strong> ${mockResponse.specific}<br>
+                    <strong>M:</strong> ${mockResponse.measurable}<br>
+                    <strong>A:</strong> ${mockResponse.achievable}<br>
+                    <strong>R:</strong> ${mockResponse.relevant}<br>
+                    <strong>T:</strong> ${mockResponse.timeBound}
+                </div>
+            `;
+        }
+
+        // Автоматический тест при загрузке
+        window.onload = function() {
+            console.log('Тестовая страница загружена');
+            console.log('API ключ:', getApiKey() ? 'найден' : 'не найден');
+        }
+    </script>
+</body>
+</html>

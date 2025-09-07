@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="SMART Tasks">
+    <meta name="theme-color" content="#007AFF">
+    <meta name="description" content="Приложение для создания поручений по методологии SMART с голосовым вводом">
+    <meta name="keywords" content="SMART, поручения, задачи, голосовой ввод, PWA">
+    
+    <!-- PWA Манифест -->
+    <link rel="manifest" href="/manifest.json">
+    
+    <!-- Иконки для различных устройств -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/icon-16x16.png">
+    <link rel="apple-touch-icon" href="/icons/icon-180x180.png">
+    <link rel="mask-icon" href="/icons/safari-pinned-tab.svg" color="#007AFF">
+    
+    <title>Поручение по SMART</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+        :root {
+            --primary-color: #007AFF;
+            --primary-hover: #005CE6;
+            --secondary-color: #FF9500;
+            --secondary-hover: #D97E00;
+            --danger-color: #FF3B30;
+            --success-color: #34C759;
+            --praise-color: #5856D6;
+            --background-color: #F0F2F5;
+            --container-bg: #FFFFFF;
+            --text-color: #1D1D1F;
+            --label-color: #6E6E73;
+            --border-color: #D1D1D6;
+            --result-bg: #F0F9FF;
+            --result-border: #99CFFF;
+            --result-text: #004085;
+            --ai-result-bg: #FFF9F0;
+            --risk-bg: #FFF0F0;
+            --cost-bg: #EFFFF4;
+            --praise-bg: #F5F5FF;
+            --placeholder-bg: #FFF8E1;
+            --placeholder-border: #FFD54F;
+            
+            /* Переменные для голосового интерфейса в стиле Telegram */
+            --voice-primary: #007AFF;
+            --voice-recording: #FF3B30;
+            --voice-success: #34C759;
+            --voice-background: rgba(0, 0, 0, 0.6);
+            --voice-wave-1: rgba(0, 122, 255, 0.4);
+            --voice-wave-2: rgba(0, 122, 255, 0.3);
+            --voice-wave-3: rgba(0, 122, 255, 0.2);
+            --voice-wave-4: rgba(0, 122, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            background: var(--container-bg);
+            padding: 30px 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        /* Мобильная адаптация */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+                background-color: var(--container-bg);
+            }
+            
+            .container {
+                padding: 20px 16px;
+                border-radius: 12px;
+                box-shadow: none;
+                margin: 0;
+            }
+            
+            h1 {
+                font-size: 24px;
+                margin-bottom: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 5px;
+            }
+            
+            .container {
+                padding: 15px 12px;
+                border-radius: 8px;
+            }
+            
+            h1 {
+                font-size: 22px;
+                margin-bottom: 15px;
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--text-color);
+            font-size: 28px;
+            margin-bottom: 30px;
+        }
+
+        .step {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-group p {
+            font-size: 15px;
+            color: var(--label-color);
+            margin-top: -8px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: var(--text-color);
+        }
+        
+        label .smart-letter {
+            display: inline-block;
+            background-color: var(--primary-color);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 28px;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.25);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            white-space: pre-wrap;
+            overflow-y: auto;
+        }
+        
+        /* Специальные стили для всех textarea полей */
+        #initial-task,
+        #specific,
+        #measurable,
+        #achievable,
+        #relevant,
+        #time-bound {
+            min-height: 80px;
+            height: auto;
+            max-height: 200px;
+        }
+
+        /* Контейнер для поля ввода с голосовой кнопкой */
+        .input-with-voice {
+            position: relative;
+            display: flex;
+            align-items: stretch;
+        }
+
+        .input-with-voice input,
+        .input-with-voice textarea {
+            flex: 1;
+            padding-right: 50px;
+        }
+
+        .voice-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: var(--secondary-color);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .voice-btn:hover {
+            background: var(--secondary-hover);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .voice-btn.recording {
+            background: var(--danger-color);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: translateY(-50%) scale(1); }
+            50% { transform: translateY(-50%) scale(1.1); }
+            100% { transform: translateY(-50%) scale(1); }
+        }
+
+        /* Мобильная адаптация для полей ввода */
+        @media (max-width: 768px) {
+            input[type="text"],
+            textarea {
+                font-size: 16px; /* Предотвращает зум на iOS */
+                padding: 16px;
+                min-height: 48px;
+            }
+            
+            textarea {
+                min-height: 120px;
+            }
+            
+            #initial-task,
+            #specific,
+            #measurable,
+            #achievable,
+            #relevant,
+            #time-bound {
+                min-height: 100px;
+                max-height: 180px;
+            }
+            
+            .voice-btn {
+                width: 40px;
+                height: 40px;
+                right: 6px;
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            input[type="text"],
+            textarea {
+                padding: 14px;
+                font-size: 16px;
+            }
+            
+            textarea {
+                min-height: 100px;
+            }
+            
+            #initial-task,
+            #specific,
+            #measurable,
+            #achievable,
+            #relevant,
+            #time-bound {
+                min-height: 80px;
+                max-height: 160px;
+            }
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex-grow: 1;
+            padding: 15px 20px;
+            background-color: var(--primary-color);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 48px; /* Минимальная высота для удобного нажатия на мобильных */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            background-color: var(--primary-hover);
+        }
+
+        /* Мобильная адаптация для кнопок */
+        @media (max-width: 768px) {
+            .btn-group {
+                gap: 8px;
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                padding: 16px 20px;
+                font-size: 16px;
+                min-height: 52px;
+            }
+            
+            .btn:hover {
+                transform: none; /* Убираем hover эффекты на мобильных */
+            }
+        }
+
+        @media (max-width: 480px) {
+            .btn {
+                padding: 14px 16px;
+                font-size: 15px;
+                min-height: 48px;
+            }
+        }
+        
+        .btn.secondary {
+            background-color: #e5e5e7;
+            color: var(--text-color);
+        }
+        
+        .btn.secondary:hover {
+            background-color: #d1d1d6;
+        }
+
+        .btn.ai-btn {
+            background-color: var(--secondary-color);
+        }
+        .btn.ai-btn:hover {
+            background-color: var(--secondary-hover);
+        }
+
+        #result-container, #ai-result-container, #risk-analysis-container, #cost-estimation-container, #praise-container {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        #result-container {
+            background-color: var(--result-bg);
+            border: 1px solid var(--result-border);
+        }
+        
+        #ai-result-container {
+            background-color: var(--ai-result-bg);
+            border: 1px solid var(--secondary-color);
+            display: none;
+        }
+        
+        #risk-analysis-container {
+            background-color: var(--risk-bg);
+            border: 1px solid var(--danger-color);
+            display: none;
+        }
+        
+        #cost-estimation-container {
+            background-color: var(--cost-bg);
+            border: 1px solid var(--success-color);
+            display: none;
+        }
+
+        #praise-container {
+            background-color: var(--praise-bg);
+            border: 1px solid var(--praise-color);
+            display: none;
+        }
+
+        #result-container h2, #ai-result-container h2, #risk-analysis-container h2, #cost-estimation-container h2, #praise-container h2 {
+            margin-top: 0;
+            font-size: 22px;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        
+        #result-container h2 {
+             color: var(--result-text);
+             border-bottom: 2px solid var(--result-border);
+        }
+        
+        #ai-result-container h2 {
+            color: var(--secondary-hover);
+            border-bottom: 2px solid var(--secondary-color);
+        }
+        
+        #risk-analysis-container h2 {
+            color: var(--danger-color);
+            border-bottom: 2px solid var(--danger-color);
+        }
+        
+        #cost-estimation-container h2 {
+            color: #006421;
+            border-bottom: 2px solid var(--success-color);
+        }
+
+        #praise-container h2 {
+            color: var(--praise-color);
+            border-bottom: 2px solid var(--praise-color);
+        }
+
+        #smart-result, #risk-analysis-result, #cost-estimation-result, #praise-result {
+            font-size: 17px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: var(--text-color);
+        }
+
+        .placeholder-highlight {
+            background-color: var(--placeholder-bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px dashed var(--placeholder-border);
+            font-weight: 600;
+            color: #c47d00;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            background-color: #e9ecef;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        
+        .progress-bar-fill {
+            height: 10px;
+            width: 0%;
+            background-color: var(--primary-color);
+            border-radius: 10px;
+            transition: width 0.4s ease-in-out;
+        }
+        
+        .loader {
+            font-size: 16px;
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .subtask-list {
+            list-style: none;
+            padding: 0;
+        }
+        .subtask-item {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-color);
+        }
+        .subtask-description {
+            margin: 0 0 12px 0;
+        }
+        .subtask-details {
+            display: flex;
+            gap: 15px;
+        }
+        .detail-group {
+            flex: 1;
+        }
+        .detail-group label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--label-color);
+            margin-bottom: 4px;
+        }
+        .detail-group input {
+            padding: 8px;
+            font-size: 15px;
+        }
+        
+        #copyable-plan {
+            display: none;
+            margin-top: 20px;
+        }
+        #copy-textarea {
+            font-family: 'Menlo', 'Courier New', monospace;
+            background-color: #eef;
+        }
+
+        /* Стили для модального окна API ключа */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content {
+            background-color: var(--container-bg);
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal h2 {
+            margin-top: 0;
+            color: var(--text-color);
+            text-align: center;
+        }
+        
+        .modal p {
+            color: var(--label-color);
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+        
+        .modal input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .api-key-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 100;
+        }
+        
+        .api-key-status.connected {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        .api-key-status.disconnected {
+            background-color: var(--danger-color);
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Стили для заблокированной кнопки */
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn:disabled:hover {
+            transform: none !important;
+            background-color: var(--primary-color) !important;
+        }
+
+        /* Стили для модального окна голосовой записи в стиле Telegram */
+        .voice-modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--voice-background);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .voice-modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .voice-record-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            background: var(--voice-primary);
+            color: white;
+            font-size: 48px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+            box-shadow: 0 8px 32px rgba(0, 122, 255, 0.3);
+        }
+
+        .voice-record-button.recording {
+            background: var(--voice-recording);
+            animation: voicePulse 1.5s infinite;
+            box-shadow: 0 8px 32px rgba(255, 59, 48, 0.4);
+        }
+
+        .voice-record-button.processing {
+            background: var(--voice-success);
+            animation: voiceSpin 1s linear infinite;
+        }
+
+        .voice-record-button.success {
+            background: var(--voice-success);
+            animation: none;
+            transform: scale(1.1);
+        }
+
+        /* Анимации для кнопки записи */
+        @keyframes voicePulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes voiceSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Звуковые волны */
+        .voice-waves {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120px;
+            height: 120px;
+            pointer-events: none;
+        }
+
+        .voice-wave {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid var(--voice-wave-1);
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        .voice-wave:nth-child(1) {
+            width: 140px;
+            height: 140px;
+            animation: voiceWave 2s infinite;
+            animation-delay: 0s;
+        }
+
+        .voice-wave:nth-child(2) {
+            width: 180px;
+            height: 180px;
+            animation: voiceWave 2s infinite;
+            animation-delay: 0.5s;
+            border-color: var(--voice-wave-2);
+        }
+
+        .voice-wave:nth-child(3) {
+            width: 220px;
+            height: 220px;
+            animation: voiceWave 2s infinite;
+            animation-delay: 1s;
+            border-color: var(--voice-wave-3);
+        }
+
+        .voice-wave:nth-child(4) {
+            width: 260px;
+            height: 260px;
+            animation: voiceWave 2s infinite;
+            animation-delay: 1.5s;
+            border-color: var(--voice-wave-4);
+        }
+
+        @keyframes voiceWave {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+        }
+
+        /* Таймер записи */
+        .voice-timer {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: white;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Инструкции для пользователя */
+        .voice-instructions {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 30px;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.4;
+        }
+
+        .voice-instructions.recording {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Индикатор отмены свайпом */
+        .voice-cancel-hint {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .voice-cancel-hint.show {
+            opacity: 1;
+        }
+
+        .voice-cancel-arrow {
+            font-size: 18px;
+            animation: voiceSwipeHint 2s infinite;
+        }
+
+        @keyframes voiceSwipeHint {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(-10px); }
+        }
+
+        /* Мобильная адаптация для голосового модального окна */
+        @media (max-width: 768px) {
+            .voice-record-button {
+                width: 100px;
+                height: 100px;
+                font-size: 40px;
+            }
+
+            .voice-waves {
+                width: 100px;
+                height: 100px;
+            }
+
+            .voice-wave:nth-child(1) {
+                width: 120px;
+                height: 120px;
+            }
+
+            .voice-wave:nth-child(2) {
+                width: 150px;
+                height: 150px;
+            }
+
+            .voice-wave:nth-child(3) {
+                width: 180px;
+                height: 180px;
+            }
+
+            .voice-wave:nth-child(4) {
+                width: 210px;
+                height: 210px;
+            }
+
+            .voice-timer {
+                font-size: 20px;
+            }
+
+            .voice-instructions {
+                font-size: 14px;
+                max-width: 250px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .voice-record-button {
+                width: 80px;
+                height: 80px;
+                font-size: 32px;
+            }
+
+            .voice-waves {
+                width: 80px;
+                height: 80px;
+            }
+
+            .voice-wave:nth-child(1) {
+                width: 100px;
+                height: 100px;
+            }
+
+            .voice-wave:nth-child(2) {
+                width: 120px;
+                height: 120px;
+            }
+
+            .voice-wave:nth-child(3) {
+                width: 140px;
+                height: 140px;
+            }
+
+            .voice-wave:nth-child(4) {
+                width: 160px;
+                height: 160px;
+            }
+
+            .voice-timer {
+                font-size: 18px;
+            }
+
+            .voice-cancel-hint {
+                bottom: 80px;
+                font-size: 12px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Индикатор статуса API ключа -->
+    <div id="api-status" class="api-key-status disconnected" onclick="showApiKeyModal()">
+        🔑 API ключ не настроен
+    </div>
+
+    <!-- Модальное окно для ввода API ключа -->
+    <div id="api-key-modal" class="modal">
+        <div class="modal-content">
+            <h2>Настройка Gemini AI</h2>
+            <p>Для работы AI-функций необходим API ключ от Google Gemini. Получить его можно бесплатно на <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a></p>
+            <input type="password" id="api-key-input" placeholder="Введите ваш API ключ Gemini" />
+            <div class="modal-buttons">
+                <button type="button" class="btn secondary" onclick="closeApiKeyModal()">Отмена</button>
+                <button type="button" class="btn" onclick="saveApiKey()">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Поручение по SMART</h1>
+        
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+
+        <form id="smart-form" onsubmit="event.preventDefault();">
+            
+            <!-- Step 0: Initial Task -->
+            <div id="step-0" class="step active">
+                 <div class="form-group">
+                    <label for="main-employee">Кому вы даете поручение?</label>
+                    <div class="input-with-voice">
+                        <input type="text" id="main-employee" placeholder="Например: Марина">
+                        <button type="button" class="voice-btn" onclick="startVoiceInput('main-employee')" title="Голосовой ввод">🎤</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="initial-task">Какое поручение?</label>
+                    <div class="input-with-voice">
+                        <textarea id="initial-task" placeholder="Например: 'подготовь отчет по продажам' или 'надо обзвонить клиентов'"></textarea>
+                        <button type="button" class="voice-btn" onclick="startVoiceInput('initial-task')" title="Голосовой ввод">🎤</button>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn" onclick="nextStep(0)">Начать по шагам</button>
+                    <button type="button" class="btn ai-btn" onclick="enhanceWithAI()">✨ Включить магию AI</button>
+                </div>
+            </div>
+
+            <!-- Step 1: Specific -->
+            <div id="step-1" class="step">
+                <div class="form-group">
+                    <label for="specific"><span class="smart-letter">S</span>specific (Конкретика)</label>
+                    <p>Что конкретно должен сделать сотрудник?</p>
+                    <div class="input-with-voice">
+                        <textarea id="specific" placeholder="Например: 'Подготовить отчет по продажам продукта Х'"></textarea>
+                        <button type="button" class="voice-btn" onclick="startVoiceInput('specific')" title="Голосовой ввод">🎤</button>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn secondary" onclick="prevStep(1)">Шаг назад</button>
+                    <button type="button" class="btn" onclick="nextStep(1)">Дальше</button>
+                </div>
+            </div>
+            
+            <!-- Step 2: Measurable -->
+            <div id="step-2" class="step">
+                <div class="form-group">
+                    <label for="measurable"><span class="smart-letter">M</span>easurable (Результат)</label>
+                    <p>Какой конкретный, измеримый результат должен быть на выходе?</p>
+                    <div class="input-with-voice">
+                        <textarea id="measurable" placeholder="Например: 'Готовый документ в Google Docs с 5 графиками'"></textarea>
+                        <button type="button" class="voice-btn" onclick="startVoiceInput('measurable')" title="Голосовой ввод">🎤</button>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn secondary" onclick="prevStep(2)">Шаг назад</button>
+                    <button type="button" class="btn ai-btn" onclick="suggestMetrics()">✨ Идеи для KPI</button>
+                    <button type="button" class="btn" onclick="nextStep(2)">Дальше</button>
+                </div>
+            </div>
+            
+            <!-- Step 3-5 -->
+            <div id="step-3" class="step">
+                <div class="form-group">
+                    <label for="achievable"><span class="smart-letter">A</span>chievable (Ресурсы)</label>
+                    <p>Какие ресурсы (бюджет, люди, доступы) нужны сотруднику для выполнения?</p>
+                    <div class="input-with-voice">
+                        <textarea id="achievable" placeholder="Например: 'Доступ к CRM и бюджет 5000 руб. на рекламу'"></textarea>
+                        <button type="button" class="voice-btn" onclick="startVoiceInput('achievable')" title="Голосовой ввод">🎤</button>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn secondary" onclick="prevStep(3)">Назад</button>
+                    <button type="button" class="btn" onclick="nextStep(3)">Дальше</button>
+                </div>
+            </div>
+            <div id="step-4" class="step">
+                <div class="form-group">
+                    <label for="relevant"><span class="smart-letter">R</span>elevant (Контекст)</label>
+                    <p>В рамках какой большой цели/проекта выполняется это поручение?</p>
+                    <div class="input-with-voice">
+                        <textarea id="relevant" placeholder="Например: 'Это часть подготовки к квартальному собранию акционеров'"></textarea>
+                        <button type="button" class="voice-btn" onclick="startVoiceInput('relevant')" title="Голосовой ввод">🎤</button>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn secondary" onclick="prevStep(4)">Назад</button>
+                    <button type="button" class="btn" onclick="nextStep(4)">Дальше</button>
+                </div>
+            </div>
+            <div id="step-5" class="step">
+                <div class="form-group">
+                    <label for="time-bound"><span class="smart-letter">T</span>ime-bound (Сроки)</label>
+                    <p>К какому числу и времени задача должна быть выполнена?</p>
+                    <div class="input-with-voice">
+                        <textarea id="time-bound" placeholder="Например: 'До 18:00 пятницы, 15 ноября'"></textarea>
+                        <button type="button" class="voice-btn" onclick="startVoiceInput('time-bound')" title="Голосовой ввод">🎤</button>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn secondary" onclick="prevStep(5)">Назад</button>
+                    <button type="button" class="btn" onclick="generateFinalInstructionText()">Создать поручение!</button>
+                </div>
+            </div>
+
+            <!-- Step 6: Result -->
+            <div id="step-6" class="step">
+                <div id="result-container">
+                    <h2>Готовое поручение:</h2>
+                    <pre id="smart-result"></pre>
+                </div>
+                
+                 <div class="form-group" style="margin-top: 20px;">
+                    <label for="employees">Укажите доп. исполнителей (через запятую)</label>
+                    <input type="text" id="employees" placeholder="Например: Иван, Петр">
+                </div>
+                
+                <div id="ai-result-container">
+                    <h2>✨ План выполнения:</h2>
+                    <div id="ai-subtasks-result-visual"></div>
+                    <div id="copyable-plan">
+                        <label for="copy-textarea" style="font-size: 16px; margin-top: 15px;">Текст для копирования:</label>
+                        <textarea id="copy-textarea" readonly rows="8"></textarea>
+                        <button type="button" class="btn secondary" id="copy-btn" onclick="copyPlan()" style="width: 100%; margin-top: 10px;">Копировать план</button>
+                    </div>
+                </div>
+                
+                <div id="risk-analysis-container">
+                    <h2>🚨 Возможные риски:</h2>
+                    <pre id="risk-analysis-result"></pre>
+                </div>
+                
+                <div id="cost-estimation-container">
+                    <h2>💰 Оценка трудозатрат:</h2>
+                    <pre id="cost-estimation-result"></pre>
+                </div>
+
+                <div id="praise-container">
+                    <h2>🎉 Похвала за работу:</h2>
+                    <pre id="praise-result"></pre>
+                </div>
+
+                <div class="loader" id="loader">Загрузка... AI думает...</div>
+
+                <div class="btn-group" style="margin-top: 20px; justify-content: center;">
+                    <button type="button" class="btn secondary" onclick="startOver()">Новое поручение</button>
+                    <button type="button" class="btn ai-btn" id="decompose-btn" onclick="decomposeTask()">✨ План действий</button>
+                    <button type="button" class="btn ai-btn" style="background-color: var(--danger-color);" id="risk-btn" onclick="analyzeRisks()">✨ Что может пойти не так?</button>
+                    <button type="button" class="btn ai-btn" style="background-color: var(--success-color);" id="cost-btn" onclick="estimateCosts()">✨ Оценить трудозатраты</button>
+                    <button type="button" class="btn ai-btn" style="background-color: var(--praise-color);" id="praise-btn" onclick="generatePraise()">✨ Сказать "Спасибо!"</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Модальное окно голосовой записи в стиле Telegram -->
+    <div id="voice-modal" class="voice-modal">
+        <div class="voice-modal-content">
+            <!-- Таймер записи -->
+            <div class="voice-timer" id="voice-timer">0:00</div>
+            
+            <!-- Звуковые волны -->
+            <div class="voice-waves" id="voice-waves">
+                <div class="voice-wave"></div>
+                <div class="voice-wave"></div>
+                <div class="voice-wave"></div>
+                <div class="voice-wave"></div>
+            </div>
+            
+            <!-- Кнопка записи -->
+            <button class="voice-record-button" id="voice-record-button">
+                🎤
+            </button>
+            
+            <!-- Инструкции для пользователя -->
+            <div class="voice-instructions" id="voice-instructions">
+                Нажмите и удерживайте для записи
+            </div>
+            
+            <!-- Индикатор отмены свайпом -->
+            <div class="voice-cancel-hint" id="voice-cancel-hint">
+                <span class="voice-cancel-arrow">←</span>
+                Проведите влево для отмены
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        const totalSteps = 6;
+        
+        // Глобальная переменная для отслеживания состояния AI запросов
+        let isAiProcessing = false;
+
+        // Функции для работы с API ключом
+        function getApiKey() {
+            try {
+                return localStorage.getItem('gemini_api_key') || '';
+            } catch (error) {
+                console.warn('Не удалось получить API ключ из localStorage:', error);
+                return '';
+            }
+        }
+
+        function setApiKey(key) {
+            try {
+                localStorage.setItem('gemini_api_key', key);
+                // Дополнительно сохраняем дату установки ключа
+                localStorage.setItem('gemini_api_key_date', new Date().toISOString());
+                updateApiStatus();
+                console.log('API ключ успешно сохранен в localStorage');
+            } catch (error) {
+                console.error('Не удалось сохранить API ключ:', error);
+                alert('Ошибка сохранения API ключа. Проверьте настройки браузера.');
+            }
+        }
+
+        function clearApiKey() {
+            try {
+                localStorage.removeItem('gemini_api_key');
+                localStorage.removeItem('gemini_api_key_date');
+                updateApiStatus();
+                console.log('API ключ удален из localStorage');
+            } catch (error) {
+                console.error('Не удалось удалить API ключ:', error);
+            }
+        }
+
+        function getApiKeyInfo() {
+            try {
+                const key = getApiKey();
+                const date = localStorage.getItem('gemini_api_key_date');
+                return {
+                    hasKey: !!key,
+                    keyLength: key ? key.length : 0,
+                    savedDate: date ? new Date(date) : null,
+                    maskedKey: key ? key.substring(0, 8) + '...' + key.substring(key.length - 4) : ''
+                };
+            } catch (error) {
+                console.warn('Ошибка получения информации о ключе:', error);
+                return { hasKey: false, keyLength: 0, savedDate: null, maskedKey: '' };
+            }
+        }
+
+        function updateApiStatus() {
+            const apiStatus = document.getElementById('api-status');
+            const keyInfo = getApiKeyInfo();
+            
+            if (keyInfo.hasKey) {
+                apiStatus.textContent = `🔑 API ключ настроен (${keyInfo.maskedKey})`;
+                apiStatus.className = 'api-key-status connected';
+                apiStatus.title = `Ключ сохранен: ${keyInfo.savedDate ? keyInfo.savedDate.toLocaleDateString() : 'неизвестно'}`;
+                apiStatus.onclick = () => showApiKeyModal();
+            } else {
+                apiStatus.textContent = '🔑 API ключ не настроен';
+                apiStatus.className = 'api-key-status disconnected';
+                apiStatus.title = 'Нажмите для настройки API ключа';
+                apiStatus.onclick = () => showApiKeyModal();
+            }
+        }
+
+        function showApiKeyModal() {
+            const modal = document.getElementById('api-key-modal');
+            const input = document.getElementById('api-key-input');
+            const keyInfo = getApiKeyInfo();
+            
+            // Показываем замаскированный ключ, если он есть
+            input.value = keyInfo.hasKey ? keyInfo.maskedKey : '';
+            input.placeholder = keyInfo.hasKey ? 'Ключ уже сохранен. Введите новый для замены.' : 'Введите ваш API ключ Gemini';
+            
+            modal.style.display = 'block';
+            
+            // Обновляем информацию в модальном окне
+            updateModalInfo(keyInfo);
+        }
+
+        function updateModalInfo(keyInfo) {
+            const modalContent = document.querySelector('.modal-content');
+            let infoDiv = modalContent.querySelector('.api-key-info');
+            
+            if (!infoDiv) {
+                infoDiv = document.createElement('div');
+                infoDiv.className = 'api-key-info';
+                infoDiv.style.cssText = 'margin: 10px 0; padding: 10px; background: #f5f5f5; border-radius: 6px; font-size: 14px;';
+                modalContent.insertBefore(infoDiv, modalContent.querySelector('.modal-buttons'));
+            }
+            
+            if (keyInfo.hasKey) {
+                infoDiv.innerHTML = `
+                    <strong>Текущий ключ:</strong> ${keyInfo.maskedKey}<br>
+                    <strong>Сохранен:</strong> ${keyInfo.savedDate ? keyInfo.savedDate.toLocaleString() : 'неизвестно'}<br>
+                    <button type="button" onclick="clearApiKey(); closeApiKeyModal();" style="margin-top: 8px; padding: 4px 8px; background: #ff3b30; color: white; border: none; border-radius: 4px; cursor: pointer;">Удалить ключ</button>
+                `;
+            } else {
+                infoDiv.innerHTML = '<em>API ключ не настроен</em>';
+            }
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('api-key-modal').style.display = 'none';
+        }
+
+        function saveApiKey() {
+            const input = document.getElementById('api-key-input');
+            const apiKey = input.value.trim();
+            const keyInfo = getApiKeyInfo();
+            
+            // Если поле содержит замаскированный ключ, не сохраняем его
+            if (apiKey === keyInfo.maskedKey) {
+                alert('Ключ уже сохранен. Введите новый ключ для замены или нажмите "Отмена".');
+                return;
+            }
+            
+            if (apiKey && apiKey.length > 10) { // Минимальная проверка длины ключа
+                const isReplacing = keyInfo.hasKey;
+                setApiKey(apiKey);
+                closeApiKeyModal();
+                
+                if (isReplacing) {
+                    alert('API ключ успешно обновлен! Новый ключ сохранен в браузере.');
+                } else {
+                    alert('API ключ сохранен! Теперь вы можете использовать AI-функции.');
+                }
+                
+                // Очищаем поле ввода
+                input.value = '';
+            } else if (!apiKey) {
+                alert('Пожалуйста, введите API ключ.');
+            } else {
+                alert('API ключ слишком короткий. Проверьте правильность ввода.');
+            }
+        }
+
+        function checkApiKey() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                alert('Для использования AI-функций необходимо настроить API ключ Gemini.');
+                showApiKeyModal();
+                return false;
+            }
+            return true;
+        }
+
+        // Закрытие модального окна при клике вне его
+        window.onclick = function(event) {
+            const modal = document.getElementById('api-key-modal');
+            if (event.target === modal) {
+                closeApiKeyModal();
+            }
+        }
+
+        function updateProgressBar() {
+            const progressFill = document.getElementById('progress-fill');
+            const progress = (currentStep / totalSteps) * 100;
+            progressFill.style.width = `${progress}%`;
+        }
+
+        function showStep(stepNumber) {
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+            });
+            const nextStepElement = document.getElementById(`step-${stepNumber}`);
+            if (nextStepElement) {
+                nextStepElement.classList.add('active');
+                
+                // Принудительно обновляем размеры всех textarea полей после показа шага
+                // Небольшая задержка для завершения CSS анимации
+                setTimeout(() => {
+                    updateAllTextareaHeights();
+                }, 100);
+            } else {
+                console.error(`Element with id 'step-${stepNumber}' not found.`);
+            }
+            updateProgressBar();
+        }
+
+        function nextStep(step) {
+            if (step === 0) {
+                 if (document.getElementById('main-employee').value.trim() === '' || document.getElementById('initial-task').value.trim() === '') {
+                    alert('Пожалуйста, укажите, кому и какое поручение вы даете.');
+                    return;
+                }
+            } else if (step > 0) {
+                const inputId = document.getElementById(`step-${step}`).querySelector('input, textarea').id;
+                if (document.getElementById(inputId).value.trim() === '') {
+                    alert('Пожалуйста, заполните поле, чтобы продолжить.');
+                    return;
+                }
+            }
+            if (currentStep < totalSteps) {
+                currentStep++;
+                showStep(currentStep);
+            }
+        }
+
+        function prevStep(step) {
+            if (currentStep > 0) {
+                currentStep--;
+                showStep(currentStep);
+            }
+        }
+        
+        function extractAndParseJson(text) {
+            const jsonRegex = /```json\s*([\s\S]*?)\s*```|({[\s\S]*})|(\[[\s\S]*\])/;
+            const match = text.match(jsonRegex);
+
+            if (match) {
+                const jsonString = match[1] || match[2] || match[3];
+                try {
+                    return JSON.parse(jsonString);
+                } catch (e) {
+                    console.error("Failed to parse extracted JSON:", e);
+                    console.error("Extracted JSON string:", jsonString);
+                    return null;
+                }
+            }
+            
+            try {
+                return JSON.parse(text);
+            } catch(e) {
+                 console.error("Failed to parse the entire text as JSON:", e);
+                 console.error("Original text:", text);
+                 return null;
+            }
+        }
+
+        async function generateFinalInstructionText() {
+            const timeBoundInput = document.getElementById('time-bound');
+            if (timeBoundInput.value.trim() === '') {
+                alert('Пожалуйста, укажите срок выполнения задачи.');
+                return;
+            }
+            
+            if (!checkApiKey()) return;
+            
+            showLoader(true);
+
+            const goalData = {
+                employeeName: document.getElementById('main-employee').value.trim(),
+                specific: document.getElementById('specific').value.trim(),
+                measurable: document.getElementById('measurable').value.trim(),
+                achievable: document.getElementById('achievable').value.trim(),
+                relevant: document.getElementById('relevant').value.trim(),
+                timeBound: timeBoundInput.value.trim()
+            };
+
+            const prompt = `Ты — руководитель, который ставит задачи своей команде. Твоя задача — на основе структурированных данных написать поручение для сотрудника.
+            - Тональность: деловая, но человечная. Это четко сформулированная рабочая задача.
+            - Обратись к сотруднику по имени (${goalData.employeeName}).
+            - Текст должен быть единым и развернутым, но лаконичным (3-4 предложения).
+            - Если какая-то важная деталь отсутствует в данных (например, бюджет или конкретный продукт), используй плейсхолдер в формате <placeholder>[вставь информацию]</placeholder>.
+            - Естественно объедини все детали в связный текст.
+            
+            Пример хорошего стиля: "Марина, привет. Ставлю тебе следующую задачу: нужно подготовить развернутый аналитический отчет по продажам за второй квартал. В качестве результата я ожидаю увидеть документ с ключевыми выводами и 5-ю графиками по продукту <placeholder>[название продукта]</placeholder>. Срок выполнения — до пятницы, 18:00. Все необходимые доступы к CRM у тебя есть. Этот отчет очень важен для нашей подготовки к встрече с инвесторами на следующей неделе."
+
+            Данные для генерации: ${JSON.stringify(goalData)}
+
+            Верни только итоговый текст поручения.`;
+
+            const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+            const payload = { contents: chatHistory };
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+            
+            let finalGoalText = '';
+            let success = false;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0) {
+                    finalGoalText = result.candidates[0].content.parts[0].text;
+                    success = true;
+                } else {
+                    alert('Не удалось сгенерировать текст поручения. Попробуйте снова.');
+                }
+            } catch (error) {
+                console.error("Ошибка при генерации поручения:", error);
+                alert("Произошла ошибка при обращении к AI.");
+            } finally {
+                showLoader(false);
+            }
+
+            if (success) {
+                const highlightedText = finalGoalText.replace(/<placeholder>(.*?)<\/placeholder>/g, '<span class="placeholder-highlight">$1</span>');
+                document.getElementById('smart-result').innerHTML = highlightedText.trim();
+                currentStep = 6;
+                showStep(currentStep);
+            }
+        }
+        
+        function startOver() {
+            currentStep = 0;
+            document.getElementById('smart-form').reset();
+            document.querySelectorAll('.step').forEach(step => step.classList.remove('active'));
+            document.getElementById('step-0').classList.add('active');
+            document.getElementById('ai-result-container').style.display = 'none';
+            document.getElementById('risk-analysis-container').style.display = 'none';
+            document.getElementById('cost-estimation-container').style.display = 'none';
+            document.getElementById('praise-container').style.display = 'none';
+            document.getElementById('ai-subtasks-result-visual').innerHTML = '';
+            document.getElementById('copyable-plan').style.display = 'none';
+            document.getElementById('copy-textarea').value = '';
+            document.getElementById('decompose-btn').style.display = 'block';
+            document.getElementById('risk-btn').style.display = 'block';
+            document.getElementById('cost-btn').style.display = 'block';
+            document.getElementById('praise-btn').style.display = 'block';
+            updateProgressBar();
+        }
+        
+        function showLoader(show) {
+            document.getElementById('loader').style.display = show ? 'block' : 'none';
+        }
+
+        async function enhanceWithAI() {
+            // Предотвращаем повторные запросы
+            if (isAiProcessing) {
+                console.log('AI запрос уже выполняется');
+                return;
+            }
+            
+            console.log('enhanceWithAI() вызвана');
+            
+            // Получаем и проверяем поля
+            const mainEmployee = document.getElementById('main-employee');
+            const initialTask = document.getElementById('initial-task');
+            
+            if (!mainEmployee || !initialTask) {
+                alert('Ошибка: не найдены поля формы. Перезагрузите страницу.');
+                return;
+            }
+            
+            const employeeValue = mainEmployee.value.trim();
+            const taskValue = initialTask.value.trim();
+            
+            console.log('Сотрудник:', employeeValue);
+            console.log('Задача:', taskValue);
+            
+            if (!employeeValue || !taskValue) {
+                alert('Пожалуйста, укажите, кому и какое поручение вы даете.');
+                
+                // Переходим на шаг 0, если не на нем
+                if (currentStep !== 0) {
+                    currentStep = 0;
+                    showStep(currentStep);
+                }
+                
+                // Фокусируемся на пустом поле
+                if (!employeeValue) {
+                    mainEmployee.focus();
+                } else {
+                    initialTask.focus();
+                }
+                return;
+            }
+
+            // Проверяем API ключ
+            console.log('Проверка API ключа...');
+            if (!checkApiKey()) {
+                console.log('API ключ не найден');
+                return;
+            }
+            console.log('API ключ найден');
+
+            // Блокируем повторные запросы и обновляем UI
+            isAiProcessing = true;
+            const aiButton = document.querySelector('button[onclick="enhanceWithAI()"]');
+            const originalText = aiButton ? aiButton.textContent : '';
+            
+            if (aiButton) {
+                aiButton.disabled = true;
+                aiButton.textContent = '⏳ Обработка...';
+            }
+
+            showLoader(true);
+
+            try {
+                const prompt = `Проанализируй следующее поручение от руководителя сотруднику: "${taskValue}", которое дается сотруднику по имени ${employeeValue}. Сделай его максимально понятным для исполнителя, разложив по принципам SMART. Твоя задача — не придумать стратегию, а прояснить детали конкретного поручения. Верни ответ в формате JSON со следующими ключами: "specific" (что конкретно сделать), "measurable" (какой будет измеримый результат), "achievable" (какие ресурсы могут понадобиться), "relevant" (в рамках какой цели это делается), "timeBound" (предполагаемый срок). Значения должны быть краткими и конкретными предложениями на русском языке, сформулированными как части поручения. ВАЖНО: Твой ответ должен быть ИСКЛЮЧИТЕЛЬНО валидным JSON-объектом.`;
+                
+                const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = {
+                    contents: chatHistory,
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                };
+                const apiKey = getApiKey();
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+                console.log('Отправка запроса к API...');
+                
+                // Добавляем таймаут
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 30000);
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                
+                console.log('Статус ответа:', response.status);
+                const result = await response.json();
+                console.log('Результат от API:', result);
+                
+                if (result.candidates && result.candidates.length > 0) {
+                    console.log('Получен ответ от AI');
+                    const smartData = extractAndParseJson(result.candidates[0].content.parts[0].text);
+                    console.log('Обработанные данные:', smartData);
+                    
+                    if (smartData) {
+                        document.getElementById('specific').value = smartData.specific || '';
+                        document.getElementById('measurable').value = smartData.measurable || '';
+                        document.getElementById('achievable').value = smartData.achievable || '';
+                        document.getElementById('relevant').value = smartData.relevant || '';
+                        document.getElementById('time-bound').value = smartData.timeBound || '';
+                        
+                        // Применяем автоматическое изменение размера к заполненным полям
+                        ['specific', 'measurable', 'achievable', 'relevant', 'time-bound'].forEach(id => {
+                            const element = document.getElementById(id);
+                            if (element && element.value) {
+                                // Сбрасываем высоту для правильного расчета
+                                element.style.height = 'auto';
+                                // Устанавливаем высоту равную scrollHeight
+                                element.style.height = Math.min(element.scrollHeight, 200) + 'px';
+                            }
+                        });
+                        
+                        console.log('Поля заполнены, размеры обновлены, переход к следующему шагу');
+                        nextStep(0);
+                    } else {
+                        console.error('Не удалось обработать JSON ответ');
+                        alert('Не удалось обработать ответ от AI. Попробуйте еще раз.');
+                    }
+                } else {
+                    console.error('Нет кандидатов в ответе API');
+                    alert('Не удалось получить ответ от AI. Попробуйте снова.');
+                }
+            } catch (error) {
+                console.error('Ошибка при вызове Gemini API:', error);
+                
+                let errorMessage = 'Произошла ошибка при обращении к AI.';
+                if (error.name === 'AbortError') {
+                    errorMessage = 'Превышено время ожидания. Попробуйте еще раз.';
+                } else if (error.message.includes('network')) {
+                    errorMessage = 'Ошибка сети. Проверьте подключение к интернету.';
+                }
+                
+                alert(errorMessage);
+            } finally {
+                // Восстанавливаем состояние
+                isAiProcessing = false;
+                showLoader(false);
+                
+                if (aiButton) {
+                    aiButton.disabled = false;
+                    aiButton.textContent = originalText || '✨ Включить магию AI';
+                }
+            }
+        }
+
+        async function suggestMetrics() {
+            const taskDescription = document.getElementById('specific').value.trim();
+            if (!taskDescription) {
+                alert('Сначала заполните поле "Конкретика", чтобы AI мог предложить метрики.');
+                return;
+            }
+            
+            if (!checkApiKey()) return;
+            
+            showLoader(true);
+            const prompt = `Проанализируй следующую задачу: "${taskDescription}". Предложи 2-3 ключевые метрики (KPI), по которым можно будет измерить успешность ее выполнения. Ответ дай в виде одной строки, перечисляя метрики через запятую. Например: "Количество привлеченных лидов, CTR не менее 5%, стоимость конверсии не более 500 рублей".`;
+
+            const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+            const payload = { contents: chatHistory };
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0) {
+                    const metrics = result.candidates[0].content.parts[0].text;
+                    const measurableField = document.getElementById('measurable');
+                    measurableField.value = metrics.trim();
+                    
+                    // Применяем автоматическое изменение размера к заполненному полю
+                    measurableField.style.height = 'auto';
+                    measurableField.style.height = Math.min(measurableField.scrollHeight, 200) + 'px';
+                } else {
+                    alert('Не удалось получить ответ от AI.');
+                }
+            } catch (error) {
+                console.error('Ошибка при вызове Gemini API:', error);
+                alert('Произошла ошибка при обращении к AI.');
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        async function decomposeTask() {
+            if (!checkApiKey()) return;
+            
+            const mainEmployee = document.getElementById('main-employee').value.trim();
+            const otherEmployees = document.getElementById('employees').value.trim();
+            const mainDeadline = document.getElementById('time-bound').value.trim();
+            
+            const allEmployees = [mainEmployee, ...otherEmployees.split(',').map(e => e.trim()).filter(e => e)];
+            const uniqueEmployees = [...new Set(allEmployees)];
+
+            const decomposeBtn = document.getElementById('decompose-btn');
+            decomposeBtn.style.display = 'none';
+            showLoader(true);
+
+            const prompt = `Вот основное поручение: "${document.getElementById('smart-result').textContent}". Главный ответственный: ${mainEmployee}. Дополнительные исполнители: ${otherEmployees || 'нет'}. Общий срок выполнения: ${mainDeadline}. Список доступных сотрудников: [${uniqueEmployees.join(', ')}].
+Твоя задача:
+1. Создай вводное предложение, где ${mainEmployee} ставится задача проконтролировать выполнение плана. Используй эту точную формулировку: "${mainEmployee}, пожалуйста, подготовь план и при необходимости проконтролируйте выполнение следующих задач:".
+2. Создай детальный план как JSON-массив объектов. Для каждого шага назначь ОДНОГО ответственного из списка сотрудников и установи реалистичный промежуточный срок.
+3. Верни результат как один JSON-объект с ключами "preamble" и "plan". "plan" должен быть массивом объектов, где каждый объект имеет ключи "subtask", "responsible", "deadline".
+ВАЖНО: Твой ответ должен быть ИСКЛЮЧИТЕЛЬНО валидным JSON-объектом, без какого-либо дополнительного текста или форматирования. Убедись, что все строки заключены в двойные кавычки, а синтаксис (запятые, скобки) корректен.`;
+
+            const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+            const payload = {
+                contents: chatHistory,
+                generationConfig: {
+                    responseMimeType: "application/json",
+                }
+            };
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+
+                if (result.candidates && result.candidates.length > 0) {
+                    const data = extractAndParseJson(result.candidates[0].content.parts[0].text);
+                    if (data && data.plan) {
+                        const preamble = data.preamble;
+                        const subtasks = data.plan;
+
+                        const resultVisualContainer = document.getElementById('ai-subtasks-result-visual');
+                        
+                        resultVisualContainer.innerHTML = '';
+                        
+                        const preambleElement = document.createElement('p');
+                        preambleElement.textContent = preamble;
+                        resultVisualContainer.appendChild(preambleElement);
+
+                        const list = document.createElement('ul');
+                        list.className = 'subtask-list';
+                        
+                        subtasks.forEach((item, index) => {
+                            const listItem = document.createElement('li');
+                            listItem.className = 'subtask-item';
+                            listItem.innerHTML = `
+                                <p class="subtask-description">${item.subtask}</p>
+                                <div class="subtask-details">
+                                    <div class="detail-group">
+                                        <label for="resp-input-${index}">Ответственный:</label>
+                                        <input type="text" id="resp-input-${index}" class="responsible-input" value="${item.responsible}">
+                                    </div>
+                                    <div class="detail-group">
+                                        <label for="date-input-${index}">Срок:</label>
+                                        <input type="text" id="date-input-${index}" class="deadline-input" value="${item.deadline}" placeholder="YYYY-MM-DD">
+                                    </div>
+                                </div>
+                            `;
+                            list.appendChild(listItem);
+                        });
+                        
+                        resultVisualContainer.appendChild(list);
+                        
+                        document.getElementById('ai-result-container').style.display = 'block';
+                        document.getElementById('copyable-plan').style.display = 'block';
+                    } else {
+                        alert('Не удалось обработать план от AI. Формат ответа некорректен.');
+                        decomposeBtn.style.display = 'block';
+                    }
+                } else {
+                     alert('Не удалось получить план от AI. Попробуйте снова.');
+                     decomposeBtn.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Ошибка при вызове Gemini API:', error);
+                alert('Произошла ошибка при обращении к AI. Проверьте консоль для деталей.');
+                decomposeBtn.style.display = 'block';
+            } finally {
+                showLoader(false);
+            }
+        }
+        
+        async function analyzeRisks() {
+            const taskText = document.getElementById('smart-result').textContent;
+            if (!taskText) {
+                alert('Сначала сформируйте поручение.');
+                return;
+            }
+
+            if (!checkApiKey()) return;
+
+            const riskBtn = document.getElementById('risk-btn');
+            riskBtn.style.display = 'none';
+            showLoader(true);
+
+            const prompt = `Проанализируй следующее поручение: "${taskText}". Определи 3-4 потенциальных риска или узких места, которые могут помешать успешному выполнению в срок. Представь результат в виде нумерованного списка. Ответ должен быть только списком на русском языке.`;
+            
+            const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+            const payload = { contents: chatHistory };
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+            try {
+                 const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0) {
+                    const risks = result.candidates[0].content.parts[0].text;
+                    document.getElementById('risk-analysis-result').textContent = risks.trim();
+                    document.getElementById('risk-analysis-container').style.display = 'block';
+                } else {
+                    alert('Не удалось получить анализ рисков от AI.');
+                    riskBtn.style.display = 'block';
+                }
+            } catch (error) {
+                 console.error('Ошибка при вызове Gemini API:', error);
+                alert('Произошла ошибка при обращении к AI.');
+                riskBtn.style.display = 'block';
+            } finally {
+                showLoader(false);
+            }
+        }
+        
+        async function estimateCosts() {
+            const taskText = document.getElementById('smart-result').textContent;
+            const planText = document.getElementById('copy-textarea').value;
+            const mainEmployee = document.getElementById('main-employee').value.trim();
+            const otherEmployees = document.getElementById('employees').value.trim();
+            const allEmployees = [mainEmployee, ...otherEmployees.split(',').map(e => e.trim()).filter(e => e)];
+            const uniqueEmployees = [...new Set(allEmployees)];
+
+            if (!taskText) {
+                alert('Сначала сформируйте поручение.');
+                return;
+            }
+
+            if (!checkApiKey()) return;
+
+            const costBtn = document.getElementById('cost-btn');
+            costBtn.style.display = 'none';
+            showLoader(true);
+
+            const prompt = `Ты — опытный менеджер проектов. Проанализируй следующее поручение и план его выполнения.
+            Поручение: "${taskText}"
+            План: "${planText || 'План еще не сгенерирован.'}"
+            Исполнители: ${uniqueEmployees.join(', ')}
+
+            Твоя задача — дать лаконичную экспертную оценку трудозатрат.
+            1. Оцени общее количество человеко-часов, необходимое для выполнения этой задачи.
+            2. На основе средних рыночных ставок для указанных ролей (предположи, что это стандартные офисные роли, если не указано иное), дай примерную оценку стоимости этой работы в деньгах.
+            3. Сделай вывод в 2-3 предложениях, без подробных выкладок и разбивки по категориям.
+
+            Пример вывода: "По предварительной оценке, выполнение этой задачи потребует около 10-12 человеко-часов. Исходя из средних ставок для вовлеченных специалистов, ориентировочная стоимость этой работы составит [сумма]."
+            Верни только текст оценки.`;
+
+            const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+            const payload = { contents: chatHistory };
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+            try {
+                 const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0) {
+                    const costs = result.candidates[0].content.parts[0].text;
+                    document.getElementById('cost-estimation-result').textContent = costs.trim();
+                    document.getElementById('cost-estimation-container').style.display = 'block';
+                } else {
+                    alert('Не удалось получить оценку расходов от AI.');
+                    costBtn.style.display = 'block';
+                }
+            } catch (error) {
+                 console.error('Ошибка при вызове Gemini API:', error);
+                alert('Произошла ошибка при обращении к AI.');
+                costBtn.style.display = 'block';
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        async function generatePraise() {
+            const taskText = document.getElementById('smart-result').textContent;
+            const employeeName = document.getElementById('main-employee').value.trim();
+            if (!taskText || !employeeName) {
+                alert('Сначала сформируйте поручение и укажите имя сотрудника.');
+                return;
+            }
+
+            if (!checkApiKey()) return;
+
+            const praiseBtn = document.getElementById('praise-btn');
+            praiseBtn.style.display = 'none';
+            showLoader(true);
+
+            const prompt = `Ты — современный и эффективный руководитель. Сотрудник по имени ${employeeName} только что успешно завершил следующую задачу: "${taskText}".
+            Твоя задача — написать для него реалистичную и мотивирующую похвалу.
+            - Обратись к сотруднику по имени.
+            - Будь конкретным: кратко упомяни, что именно было сделано хорошо (например, "отличная аналитика в отчете", "оперативно решил сложный вопрос").
+            - Тональность должна быть искренней и профессиональной, но не слишком формальной.
+            - Избегай шаблонных фраз вроде "молодец" или "отличная работа".
+            - Текст должен быть коротким (2-3 предложения).
+
+            Пример хорошего стиля: "${employeeName}, привет! Отличная работа с отчетом по продажам. Особенно ценю, как ты визуализировал данные — графики получились очень наглядными. Спасибо за качественную и своевременную работу!"
+
+            Верни только сам текст похвалы.`;
+            
+            const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+            const payload = { contents: chatHistory };
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+            try {
+                 const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0) {
+                    const praiseText = result.candidates[0].content.parts[0].text;
+                    document.getElementById('praise-result').textContent = praiseText.trim();
+                    document.getElementById('praise-container').style.display = 'block';
+                } else {
+                    alert('Не удалось сгенерировать похвалу от AI.');
+                    praiseBtn.style.display = 'block';
+                }
+            } catch (error) {
+                 console.error('Ошибка при вызове Gemini API:', error);
+                alert('Произошла ошибка при обращении к AI.');
+                praiseBtn.style.display = 'block';
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        function copyPlan() {
+            const copyTextarea = document.getElementById('copy-textarea');
+            const resultVisualContainer = document.getElementById('ai-subtasks-result-visual');
+            
+            const preamble = resultVisualContainer.querySelector('p')?.textContent || '';
+            let plainTextPlan = `${preamble}\n\n`;
+
+            const subtaskItems = resultVisualContainer.querySelectorAll('.subtask-item');
+            subtaskItems.forEach((item, index) => {
+                const description = item.querySelector('.subtask-description').textContent;
+                const responsible = item.querySelector('.responsible-input').value;
+                const deadline = item.querySelector('.deadline-input').value;
+                plainTextPlan += `${index + 1}. ${description} (Ответственный: ${responsible}, Срок: ${deadline})\n`;
+            });
+
+            copyTextarea.value = plainTextPlan.trim();
+            copyTextarea.select();
+            copyTextarea.setSelectionRange(0, 99999); 
+
+            try {
+                document.execCommand('copy');
+                const copyButton = document.getElementById('copy-btn');
+                copyButton.textContent = 'Скопировано!';
+                setTimeout(() => {
+                    copyButton.textContent = 'Копировать план';
+                }, 2000);
+            } catch (err) {
+                alert('Не удалось скопировать текст.');
+            }
+        }
+
+
+        // Функция для проверки и восстановления API ключа
+        function initializeApiKey() {
+            const keyInfo = getApiKeyInfo();
+            
+            if (keyInfo.hasKey) {
+                console.log('API ключ найден в localStorage:', keyInfo.maskedKey);
+                console.log('Дата сохранения:', keyInfo.savedDate);
+                
+                // Проверяем, не слишком ли старый ключ (опционально)
+                if (keyInfo.savedDate) {
+                    const daysSinceCreated = (new Date() - keyInfo.savedDate) / (1000 * 60 * 60 * 24);
+                    if (daysSinceCreated > 365) { // Если ключ старше года
+                        console.warn('API ключ очень старый, рекомендуется обновить');
+                    }
+                }
+            } else {
+                console.log('API ключ не найден, потребуется настройка');
+            }
+            
+            updateApiStatus();
+        }
+
+        // Функции голосового ввода
+        let recognition = null;
+        let currentVoiceInput = null;
+        let voiceTimer = null;
+        let voiceStartTime = null;
+        let isVoiceModalActive = false;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let isCancelGesture = false;
+
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'ru-RU';
+                
+                recognition.onstart = function() {
+                    console.log('Голосовое распознавание запущено');
+                    
+                    if (isVoiceModalActive) {
+                        // Обновляем состояние в модальном окне
+                        const recordButton = document.getElementById('voice-record-button');
+                        const instructions = document.getElementById('voice-instructions');
+                        const waves = document.getElementById('voice-waves');
+                        
+                        recordButton.classList.add('recording');
+                        recordButton.innerHTML = '🔴';
+                        instructions.textContent = 'Говорите... Отпустите для завершения';
+                        instructions.classList.add('recording');
+                        waves.style.display = 'block';
+                    } else if (currentVoiceInput) {
+                        // Старый способ для обычных кнопок
+                        const btn = document.querySelector(`button[onclick="startVoiceInput('${currentVoiceInput}')"]`);
+                        if (btn) {
+                            btn.classList.add('recording');
+                            btn.innerHTML = '🔴';
+                        }
+                    }
+                };
+                
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    console.log('Распознанный текст:', transcript);
+                    
+                    if (currentVoiceInput) {
+                        const element = document.getElementById(currentVoiceInput);
+                        if (element) {
+                            if (element.value) {
+                                element.value += ' ' + transcript;
+                            } else {
+                                element.value = transcript;
+                            }
+                            element.dispatchEvent(new Event('input', { bubbles: true }));
+                            
+                            // Обновляем размер textarea если это textarea
+                            if (element.tagName.toLowerCase() === 'textarea') {
+                                element.style.height = 'auto';
+                                element.style.height = Math.min(element.scrollHeight, 200) + 'px';
+                            }
+                        }
+                    }
+                    
+                    // Если используется модальное окно, показываем успешное завершение
+                    if (isVoiceModalActive) {
+                        const recordButton = document.getElementById('voice-record-button');
+                        const instructions = document.getElementById('voice-instructions');
+                        
+                        recordButton.classList.remove('recording', 'processing');
+                        recordButton.classList.add('success');
+                        recordButton.innerHTML = '✓';
+                        instructions.textContent = 'Текст распознан!';
+                        
+                        // Закрываем модальное окно через небольшую задержку
+                        setTimeout(() => {
+                            hideVoiceModal();
+                        }, 1000);
+                    }
+                };
+                
+                recognition.onerror = function(event) {
+                    console.error('Ошибка голосового распознавания:', event.error);
+                    let errorMessage = 'Ошибка голосового ввода';
+                    
+                    switch(event.error) {
+                        case 'no-speech':
+                            errorMessage = 'Речь не обнаружена. Попробуйте еще раз.';
+                            break;
+                        case 'audio-capture':
+                            errorMessage = 'Микрофон недоступен.';
+                            break;
+                        case 'not-allowed':
+                            errorMessage = 'Доступ к микрофону запрещен.';
+                            break;
+                        case 'network':
+                            errorMessage = 'Ошибка сети. Проверьте подключение к интернету.';
+                            break;
+                    }
+                    
+                    if (isVoiceModalActive) {
+                        const recordButton = document.getElementById('voice-record-button');
+                        const instructions = document.getElementById('voice-instructions');
+                        
+                        recordButton.classList.remove('recording', 'processing');
+                        recordButton.innerHTML = '❌';
+                        instructions.textContent = errorMessage;
+                        
+                        setTimeout(() => {
+                            hideVoiceModal();
+                            alert(errorMessage);
+                        }, 1500);
+                    } else {
+                        alert(errorMessage);
+                        stopVoiceInput();
+                    }
+                };
+                
+                recognition.onend = function() {
+                    console.log('Голосовое распознавание завершено');
+                    
+                    if (isVoiceModalActive) {
+                        // Обработка завершения в модальном окне происходит в onresult или onerror
+                        stopVoiceTimer();
+                    } else {
+                        stopVoiceInput();
+                    }
+                };
+                
+                return true;
+            } else {
+                console.warn('Голосовое распознавание не поддерживается в этом браузере');
+                return false;
+            }
+        }
+
+        // Функции для управления модальным окном голосовой записи
+        function showVoiceModal() {
+            const modal = document.getElementById('voice-modal');
+            const recordButton = document.getElementById('voice-record-button');
+            const instructions = document.getElementById('voice-instructions');
+            const cancelHint = document.getElementById('voice-cancel-hint');
+            
+            modal.style.display = 'block';
+            isVoiceModalActive = true;
+            
+            // Сброс состояния
+            recordButton.className = 'voice-record-button';
+            recordButton.innerHTML = '🎤';
+            instructions.textContent = 'Нажмите и удерживайте для записи';
+            instructions.className = 'voice-instructions';
+            cancelHint.classList.remove('show');
+            
+            // Обработчики событий для кнопки записи
+            setupVoiceModalEvents();
+        }
+        
+        function hideVoiceModal() {
+            const modal = document.getElementById('voice-modal');
+            modal.style.display = 'none';
+            isVoiceModalActive = false;
+            
+            // Останавливаем запись если активна
+            if (recognition && recognition.state === 'listening') {
+                recognition.stop();
+            }
+            
+            // Очищаем таймер
+            stopVoiceTimer();
+            
+            // Убираем обработчики событий
+            removeVoiceModalEvents();
+        }
+        
+        function setupVoiceModalEvents() {
+            const recordButton = document.getElementById('voice-record-button');
+            const modal = document.getElementById('voice-modal');
+            
+            // Обработчики для мыши
+            recordButton.addEventListener('mousedown', startVoiceRecording);
+            recordButton.addEventListener('mouseup', stopVoiceRecording);
+            recordButton.addEventListener('mouseleave', stopVoiceRecording);
+            
+            // Обработчики для касаний
+            recordButton.addEventListener('touchstart', handleTouchStart, { passive: false });
+            recordButton.addEventListener('touchmove', handleTouchMove, { passive: false });
+            recordButton.addEventListener('touchend', handleTouchEnd, { passive: false });
+            
+            // Закрытие по клику на фон
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    hideVoiceModal();
+                }
+            });
+            
+            // Закрытие по Escape
+            document.addEventListener('keydown', handleEscapeKey);
+        }
+        
+        function removeVoiceModalEvents() {
+            const recordButton = document.getElementById('voice-record-button');
+            const modal = document.getElementById('voice-modal');
+            
+            recordButton.removeEventListener('mousedown', startVoiceRecording);
+            recordButton.removeEventListener('mouseup', stopVoiceRecording);
+            recordButton.removeEventListener('mouseleave', stopVoiceRecording);
+            recordButton.removeEventListener('touchstart', handleTouchStart);
+            recordButton.removeEventListener('touchmove', handleTouchMove);
+            recordButton.removeEventListener('touchend', handleTouchEnd);
+            
+            document.removeEventListener('keydown', handleEscapeKey);
+        }
+        
+        function handleEscapeKey(e) {
+            if (e.key === 'Escape' && isVoiceModalActive) {
+                hideVoiceModal();
+            }
+        }
+        
+        function handleTouchStart(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+            isCancelGesture = false;
+            
+            startVoiceRecording();
+        }
+        
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (!voiceStartTime) return;
+            
+            const touch = e.touches[0];
+            const deltaX = touchStartX - touch.clientX;
+            const deltaY = Math.abs(touchStartY - touch.clientY);
+            
+            // Проверяем жест отмены (свайп влево)
+            if (deltaX > 100 && deltaY < 50) {
+                if (!isCancelGesture) {
+                    isCancelGesture = true;
+                    showCancelHint();
+                }
+            } else if (isCancelGesture && deltaX < 50) {
+                isCancelGesture = false;
+                hideCancelHint();
+            }
+        }
+        
+        function handleTouchEnd(e) {
+            e.preventDefault();
+            
+            if (isCancelGesture) {
+                cancelVoiceRecording();
+            } else {
+                stopVoiceRecording();
+            }
+        }
+        
+        function showCancelHint() {
+            const cancelHint = document.getElementById('voice-cancel-hint');
+            cancelHint.classList.add('show');
+        }
+        
+        function hideCancelHint() {
+            const cancelHint = document.getElementById('voice-cancel-hint');
+            cancelHint.classList.remove('show');
+        }
+        
+        function startVoiceRecording() {
+            if (!recognition) {
+                if (!initSpeechRecognition()) {
+                    alert('Голосовой ввод не поддерживается в вашем браузере.');
+                    return;
+                }
+            }
+            
+            if (recognition && recognition.state !== 'listening') {
+                try {
+                    const recordButton = document.getElementById('voice-record-button');
+                    const instructions = document.getElementById('voice-instructions');
+                    const waves = document.getElementById('voice-waves');
+                    
+                    // Обновляем UI
+                    recordButton.classList.add('recording');
+                    recordButton.innerHTML = '🔴';
+                    instructions.textContent = 'Говорите... Отпустите для завершения';
+                    instructions.classList.add('recording');
+                    
+                    // Показываем волны
+                    waves.style.display = 'block';
+                    
+                    // Запускаем таймер
+                    startVoiceTimer();
+                    
+                    // Запускаем распознавание
+                    recognition.start();
+                    
+                    console.log('Голосовая запись начата в модальном окне');
+                } catch (error) {
+                    console.error('Ошибка запуска голосового ввода:', error);
+                    alert('Не удалось запустить голосовой ввод.');
+                }
+            }
+        }
+        
+        function stopVoiceRecording() {
+            if (recognition && recognition.state === 'listening') {
+                recognition.stop();
+            }
+            
+            const recordButton = document.getElementById('voice-record-button');
+            const instructions = document.getElementById('voice-instructions');
+            const waves = document.getElementById('voice-waves');
+            
+            // Обновляем UI
+            recordButton.classList.remove('recording');
+            recordButton.classList.add('processing');
+            recordButton.innerHTML = '⏳';
+            instructions.textContent = 'Обработка...';
+            instructions.classList.remove('recording');
+            
+            // Скрываем волны
+            waves.style.display = 'none';
+            
+            // Останавливаем таймер
+            stopVoiceTimer();
+            
+            console.log('Голосовая запись остановлена');
+        }
+        
+        function cancelVoiceRecording() {
+            if (recognition && recognition.state === 'listening') {
+                recognition.abort();
+            }
+            
+            stopVoiceTimer();
+            hideVoiceModal();
+            
+            console.log('Голосовая запись отменена');
+        }
+        
+        function startVoiceTimer() {
+            voiceStartTime = Date.now();
+            const timerElement = document.getElementById('voice-timer');
+            
+            voiceTimer = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - voiceStartTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+        
+        function stopVoiceTimer() {
+            if (voiceTimer) {
+                clearInterval(voiceTimer);
+                voiceTimer = null;
+            }
+            voiceStartTime = null;
+            
+            const timerElement = document.getElementById('voice-timer');
+            timerElement.textContent = '0:00';
+        }
+
+        function startVoiceInput(inputId) {
+            if (!recognition) {
+                if (!initSpeechRecognition()) {
+                    alert('Голосовой ввод не поддерживается в вашем браузере. Попробуйте использовать Chrome или Safari.');
+                    return;
+                }
+            }
+            
+            // Устанавливаем текущее поле ввода
+            currentVoiceInput = inputId;
+            
+            // Показываем модальное окно в стиле Telegram
+            showVoiceModal();
+        }
+
+        function stopVoiceInput() {
+            if (currentVoiceInput) {
+                const btn = document.querySelector(`button[onclick="startVoiceInput('${currentVoiceInput}')"]`);
+                if (btn) {
+                    btn.classList.remove('recording');
+                    btn.innerHTML = '🎤';
+                }
+                currentVoiceInput = null;
+            }
+        }
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', () => {
+            showStep(0);
+            initializeApiKey();
+            
+            // Инициализируем голосовое распознавание
+            initSpeechRecognition();
+            
+            // Показываем информацию о состоянии приложения
+            console.log('SMART-приложение загружено');
+            console.log('Версия: 2.1 с голосовым вводом и мобильной адаптацией');
+            console.log('Голосовой ввод:', recognition ? 'поддерживается' : 'не поддерживается');
+            
+            // Настраиваем автоматическое изменение размера поля ввода задачи
+            setupAutoResize();
+        });
+        
+        // Функция для автоматического изменения размера textarea
+        function setupAutoResize() {
+            // Список всех textarea полей, которые должны автоматически изменять размер
+            const textareaIds = ['initial-task', 'specific', 'measurable', 'achievable', 'relevant', 'time-bound'];
+            
+            // Функция для изменения размера
+            function autoResize() {
+                // Сбрасываем высоту для правильного расчета
+                this.style.height = 'auto';
+                // Устанавливаем высоту равную scrollHeight, но не больше 200px
+                this.style.height = Math.min(this.scrollHeight, 200) + 'px';
+            }
+            
+            // Применяем автоматическое изменение размера ко всем textarea
+            textareaIds.forEach(id => {
+                const textarea = document.getElementById(id);
+                if (textarea) {
+                    // Привязываем события
+                    textarea.addEventListener('input', autoResize);
+                    textarea.addEventListener('paste', function() {
+                        // Небольшая задержка для обработки вставленного текста
+                        setTimeout(autoResize.bind(this), 10);
+                    });
+                    
+                    // Вызываем сразу для установки правильной высоты
+                    autoResize.call(textarea);
+                    
+                    console.log(`Автоматическое изменение размера настроено для: ${id}`);
+                }
+            });
+        }
+        
+        // Функция для принудительного обновления размеров всех textarea полей
+        function updateAllTextareaHeights() {
+            const textareaIds = ['initial-task', 'specific', 'measurable', 'achievable', 'relevant', 'time-bound'];
+            
+            textareaIds.forEach(id => {
+                const textarea = document.getElementById(id);
+                if (textarea && textarea.value) {
+                    // Сбрасываем высоту для правильного расчета
+                    textarea.style.height = 'auto';
+                    // Устанавливаем высоту равную scrollHeight, но не больше 200px
+                    textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+                    console.log(`Обновлена высота для поля: ${id}, новая высота: ${textarea.style.height}`);
+                }
+            });
+        }
+    </script>
+
+    <!-- Регистрация Service Worker для PWA -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                        
+                        // Проверяем обновления Service Worker
+                        registration.addEventListener('updatefound', () => {
+                            const newWorker = registration.installing;
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    // Новая версия доступна
+                                    if (confirm('Доступна новая версия приложения. Обновить?')) {
+                                        window.location.reload();
+                                    }
+                                }
+                            });
+                        });
+                    })
+                    .catch(function(err) {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+
+        // Обработка установки PWA
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Предотвращаем автоматический показ промпта
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Показываем кнопку установки (можно добавить в UI)
+            console.log('PWA можно установить');
+        });
+
+        // Обработка успешной установки
+        window.addEventListener('appinstalled', (evt) => {
+            console.log('PWA успешно установлено');
+            deferredPrompt = null;
+        });
+    </script>
+
+</body>
+</html>
